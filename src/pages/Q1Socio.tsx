@@ -111,7 +111,7 @@ function Q1Charts({ rows, population, selected, onSelect }: Q1ChartsProps) {
   const defaultSel = useMemo(() => bestPick(profiles), [profiles]);
   const sel = userSel ?? defaultSel;
   const yMax = useMemo(
-    () => Math.max(0.4, Math.ceil(Math.max(...profiles.flatMap((p) => [...p.shares, ...p.pop]), ...shares) * 10) / 10),
+    () => Math.max(0.4, Math.ceil(Math.max(...profiles.flatMap((p) => [...p.shares, ...p.pop]), ...shares) * 10 + 0.5) / 10),
     [profiles, shares],
   );
   const refOpt = useMemo(() => referenceOption(shares, exampleTowns(known)), [shares, known]);

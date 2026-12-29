@@ -10,8 +10,8 @@ export const POP = "#D5DADF"; // צל בהיר לכלל האוכלוסייה
 const FADED = "#B9D4E8";
 
 const ROW_HEIGHT = 150; // גובה שורה ברשת הארצות
-const GRID_TOP = 40;
-export const gridHeight = (nCountries: number, columns: number) => 35 + Math.ceil(nCountries / columns) * ROW_HEIGHT;
+const GRID_TOP = 40; const TOP_AXIS_GAP = 30; // רווח מתחת לשורה הראשונה, בשביל מספרי האשכולות ושם הציר
+export const gridHeight = (nCountries: number, columns: number) => 35 + TOP_AXIS_GAP + Math.ceil(nCountries / columns) * ROW_HEIGHT;
 
 /** אחוז שלם, ואחוז עם ספרות אחרי הנקודה כשהערך קטן מ-1% (כדי ש-0.06% לא יוצג כ-0%). */
 const small1 = (x: number) => (x >= 0.01 ? `${Math.round(x * 100)}%` : `${Number((x * 100).toPrecision(1))}%`);
@@ -59,7 +59,7 @@ export function gridOption(profiles: CountryProfile[], yMax: number, sel: Select
   const box = (i: number) => {
     const col = i % columns, row = Math.floor(i / columns);
     const x = columns === 1 ? { left: "4%", right: "3%" } : col === 0 ? { left: "54%", right: "3%" } : { left: "4%", right: "53%" };
-    return { ...x, top: GRID_TOP + row * ROW_HEIGHT, height: ROW_HEIGHT - 62 };
+    return { ...x, top: GRID_TOP + row * ROW_HEIGHT + (row > 0 ? TOP_AXIS_GAP : 0), height: ROW_HEIGHT - 62 };
   };
 
   const title: object[] = []; // כותרת לכל גרף קטן: שם הארץ ומספר העולים
@@ -76,10 +76,10 @@ export function gridOption(profiles: CountryProfile[], yMax: number, sel: Select
       subtextStyle: { fontSize: 13, color: TEXT_MUTED },
     });
     grid.push({ left: b.left, right: b.right, top: b.top, height: b.height });
-    const lastRow = Math.floor(i / columns) === nRows - 1;
+    const lastRow = Math.floor(i / columns) === 0 || Math.floor(i / columns) === nRows - 1 || i + columns >= profiles.length;
     const xa = { type: "category", gridIndex: i, data: CLUSTERS.map(String), axisTick: { show: false },
       axisLine: { lineStyle: { color: AXIS } }, axisLabel: { show: lastRow, color: TEXT, fontSize: 13 },
-      // שם הציר רק בשורה התחתונה, כדי לא לחזור עליו בכל גרף
+      // שם הציר רק בשורה הראשונה ובתחתונה, כדי לא לחזור עליו בכל גרף
       ...(lastRow ? { name: "אשכול חברתי-כלכלי (1 נמוך, 10 גבוה)", nameLocation: "middle", nameGap: 26,
         nameTextStyle: { color: TEXT, fontSize: 14 } } : {}) };
     xAxis.push(xa, { ...xa, show: false }); // שני צירים: אחד לצל ואחד לעמודה הכחולה, כדי ששתיהן ימורכזו
@@ -128,7 +128,7 @@ export function townsOption(top: [string, number][], country: string): EChartsOp
       const d = p as { name: string; value: number };
       return rtlTooltip(`<b>${d.name}</b><br/>${formatNumber(d.value)} עולים מ${country}`);
     } },
-    grid: { left: 30, right: 30, top: 15, bottom: 50, containLabel: true },
+    grid: { left: 30, right: 70, top: 15, bottom: 50, containLabel: true },
     xAxis: { ...xAxisBase(LABELS.n), type: "value", axisLabel: { color: TEXT, hideOverlap: true }, splitLine: { show: true, lineStyle: { color: GRID } } },
     yAxis: { type: "category", inverse: true, data: top.map(([t]) => t), axisLabel: { color: TEXT },
       axisLine: { lineStyle: { color: AXIS } }, axisTick: { show: false } },
