@@ -3,7 +3,7 @@ import { CLUSTERS } from "../../lib/constants";
 import { populationBaseline } from "../../lib/data";
 import type { Oleh, PopulationShares } from "../../lib/types";
 
-export const TOP_COUNTRIES = 10; // אחיד עם שאלה 3
+export const TOP_COUNTRIES = 15; // אחיד עם שאלה 2
 export const MIN_N = 30; // אחיד עם שאלה 2: מתחת לזה השיעורים לא יציבים
 export const LABEL_MIN = 0.1; // מספר מעל עמודה כחולה רק מ-10% ומעלה, כדי לא להעמיס
 export const TOP_TOWNS = 12;
