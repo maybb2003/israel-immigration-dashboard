@@ -34,7 +34,7 @@ import {
   useIsraelMap, useQ4, type Choice, type FeatureKey, type Q4Data, type TargetKey,
 } from "./q4/data";
 import {
-  ACCENT, BAR_BG, BAR_BORDER, LESS, PLUMS, RATIO_PIECES, accuracyOption, inPiece, shareMax, diffOption, importanceOption, mapOption, shortClass, townsOption,
+  ACCENT, BAR_BG, BAR_BORDER, PLUMS, RATIO_PIECES, accuracyOption, inPiece, shareMax, shareOption, importanceOption, mapOption, shortClass, townsOption,
   type MapMode, type MapPoint, type MapView,
 } from "./q4/options";
 
@@ -153,7 +153,6 @@ function Q4Charts({ data, choice }: { data: Q4Data; choice: Choice }) {
   const compare = useMemo(() => TARGET_KEYS.map((t) => ({
     key: t,
     mine: useActual && profile?.actual ? toShares(profile.actual[t]) : profile?.model[t] ?? [0, 0, 0],
-    all: toShares(data.overall[t]),
   })), [data, profile, useActual]);
 
   // עשרת היישובים השכיחים של הקבוצה המוצגת (לתרשים, ולמסגרת השחורה במפה)
@@ -214,9 +213,9 @@ function Q4Charts({ data, choice }: { data: Q4Data; choice: Choice }) {
     .sort((a, b) => b.value - a.value), [data]);
   const impOpt = useMemo(() => importanceOption(impItems), [impItems]);
 
-  // טווח משותף לשלושת התרשימים, סימטרי סביב אפס, עם מקום לתוויות: כך אפשר להשוות גם בין התרשימים
-  const maxGap = Math.max(...compare.flatMap((c) => c.mine.map((m, i) => Math.abs(m - c.all[i]))));
-  const xMax = Math.max(0.1, Math.ceil(maxGap * 1.6 * 20) / 20);
+  // טווח משותף לשלושת התרשימים, עם מקום לתוויות: כך אפשר להשוות גם בין התרשימים
+  const maxMine = Math.max(...compare.flatMap((c) => c.mine));
+  const xMax = Math.min(1, Math.max(0.2, Math.ceil(maxMine * 1.25 * 5) / 5));
   const who = data.features.map((f) => data.options[f][choice[f]]).join(" · ");
   const mineLabel = useActual ? "עולים כמוך" : "הערכת המודל";
   const socioBest = argmax(compare[0].mine);
@@ -241,20 +240,20 @@ function Q4Charts({ data, choice }: { data: Q4Data; choice: Choice }) {
       </Section>
 
       <Section
-        title="לאן הגיעו עולים כמוך, לעומת כלל העולים?"
-        sub="שלוש דרכים לתאר את יישוב הקליטה. כל עמודה היא הפער בנקודות אחוז בין העולים כמוך לכלל העולים: ימינה = יותר מהרגיל, שמאלה = פחות. למשל, +9 פירושו שאחוז העולים כמוך גבוה ב-9 נקודות מאחוז כלל העולים. ריחוף על עמודה מציג את שני האחוזים."
+        title="לאן הגיעו עולים כמוך?"
+        sub="שלוש דרכים לתאר את יישוב הקליטה. כל עמודה היא אחוז העולים עם הפרופיל שבחרת שנקלטו ביישובים מאותה רמה."
       >
         <Stack spacing={1.5}>
-          <Box sx={{ display: "flex", flexWrap: "wrap", columnGap: 2.5, rowGap: 1 }} aria-label="מקרא">
-            <LegendSwatch colors={[useActual ? ACCENT : PLUMS[3]]}>{useActual ? "יותר מכלל העולים" : "יותר מכלל העולים (הערכת המודל)"}</LegendSwatch>
-            <LegendSwatch colors={[useActual ? LESS : "#E4E7EB"]}>{useActual ? "פחות מכלל העולים" : "פחות מכלל העולים (הערכת המודל)"}</LegendSwatch>
-            <Typography component="span" variant="body2" color="textSecondary">השוואה לכלל העולים {data.years?.[0] ?? 2015}-{data.years?.[1] ?? 2025}</Typography>
-          </Box>
+          {!useActual && (
+            <Box sx={{ display: "flex", flexWrap: "wrap", columnGap: 2.5, rowGap: 1 }} aria-label="מקרא">
+              <LegendSwatch colors={[PLUMS[3]]}>הערכת המודל</LegendSwatch>
+            </Box>
+          )}
           <CardGrid columns={3}>
             {compare.map((c) => (
               <Chart
                 key={c.key} title={data.targets[c.key].label} height={210}
-                option={diffOption(data.targets[c.key].classes, c.mine, c.all, !useActual, mineLabel, xMax)}
+                option={shareOption(data.targets[c.key].classes, c.mine, !useActual, mineLabel, xMax)}
                 caption={useActual ? `לפי ${formatNumber(n)} העולים עם הפרופיל.` : "עמודות מקווקוות: הערכת המודל, שלומד מעולים דומים."}
               />
             ))}
