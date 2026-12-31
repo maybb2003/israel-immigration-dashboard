@@ -26,39 +26,36 @@ export const shortClass = (c: string) => c.replace(/^מחוז /, "").replace("(�
  * ליד העמודה כתוב הפער עצמו (למשל +9), והאחוזים של שתי הקבוצות מוצגים בריחוף. הערכת המודל (כשיש מעט עולים) מוצגת בעמודה מקווקוות ובהירה יותר.
  * max: אותו טווח בשלושת התרשימים, סימטרי סביב אפס.
  */
-export function diffOption(classes: string[], mine: number[], all: number[], isModel: boolean, mineLabel: string, max: number): EChartsOption {
+/**
+ * לאן הגיעו עולים כמוך: אחוז העולים עם הפרופיל בכל רמה, בלי השוואה לכלל העולים.
+ * כשיש מעט עולים מוצגת הערכת המודל: עמודה בהירה עם מסגרת מקווקוות.
+ * max: גבול הציר, משותף לשלושת התרשימים כדי שאפשר יהיה להשוות ביניהם.
+ */
+export function shareOption(classes: string[], mine: number[], isModel: boolean, mineLabel: string, max: number): EChartsOption {
   const names = classes.map(shortClass);
-  const diff = mine.map((m, i) => m - all[i]);
-  const pp = (v: number) => `${v > 0 ? "+" : v < 0 ? "−" : ""}${Math.abs(v * 100).toFixed(0)}`;
   return {
     ...baseOption(),
-    legend: { show: false }, // המקרא מוצג מעל התרשימים, בעמוד
+    legend: { show: false },
     tooltip: { ...baseOption().tooltip, trigger: "axis", axisPointer: { type: "shadow" }, formatter: (p: unknown) => {
       const i = (p as { dataIndex: number }[])[0].dataIndex;
-      const d = diff[i];
-      const word = Math.abs(d) < 0.005 ? "כמו כלל העולים" : `${Math.abs(d * 100).toFixed(1)} נקודות אחוז ${d > 0 ? "יותר" : "פחות"} מכלל העולים`;
-      return rtlTooltip(`<b>${classes[i]}</b><br/>${mineLabel}: ${formatPercent(mine[i])}<br/>כלל העולים: ${formatPercent(all[i])}<br/>${word}`);
+      return rtlTooltip(`<b>${classes[i]}</b><br/>${mineLabel}: ${formatPercent(mine[i])}`);
     } },
     grid: { left: 12, right: 12, top: 8, bottom: 44, containLabel: true },
-    // ערך חיובי (יותר) נמשך ימינה, לכיוון שמות השורות
-    xAxis: { type: "value", min: -max, max, splitNumber: 4, name: "פער מכלל העולים (נקודות אחוז)", nameLocation: "middle", nameGap: 28,
+    xAxis: { type: "value", min: 0, max, interval: 0.2, inverse: true, name: "אחוז מהעולים כמוך", nameLocation: "middle", nameGap: 28,
       nameTextStyle: { color: TEXT_MUTED, fontSize: 12 },
-      axisLabel: { color: TEXT_MUTED, fontSize: 12, formatter: (v: number) => pp(v) },
+      axisLabel: { color: TEXT_MUTED, fontSize: 12, formatter: (v: number) => `${Math.round(v * 100)}%` },
       splitLine: { show: true, lineStyle: { color: GRID } }, axisLine: { show: false } },
     yAxis: { type: "category", inverse: true, position: "right", data: names, axisTick: { show: false },
-      axisLine: { show: true, onZero: true, lineStyle: { color: TEXT, width: 1.5 } }, // קו האפס = כמו כלל העולים
+      axisLine: { show: true, lineStyle: { color: TEXT, width: 1.5 } },
       axisLabel: { color: TEXT, fontSize: 13, margin: 10 } },
     series: [{
       type: "bar", barWidth: "55%",
-      data: diff.map((d) => ({
-        value: d,
-        itemStyle: d >= 0
-          ? { color: isModel ? PLUMS[3] : ACCENT, ...(isModel ? { borderColor: ACCENT, borderType: "dashed", borderWidth: 1.5 } : {}) }
-          : { color: isModel ? "#E4E7EB" : "#AEB6BF", ...(isModel ? { borderColor: "#7B8794", borderType: "dashed", borderWidth: 1.5 } : {}) },
+      data: mine.map((v) => ({
+        value: v,
+        itemStyle: isModel ? { color: PLUMS[3], borderColor: ACCENT, borderType: "dashed", borderWidth: 1.5 } : { color: ACCENT },
       })),
-      label: { show: true, position: "outside", fontSize: 12, fontWeight: 600, color: TEXT,
-        // התווית היא אותו מספר שהעמודה מציגה: הפער בנקודות אחוז. האחוזים עצמם (עולים כמוך / כלל העולים) מוצגים בריחוף
-        formatter: (q: unknown) => pp(diff[(q as { dataIndex: number }).dataIndex]) },
+      label: { show: true, position: "left", fontSize: 12, fontWeight: 600, color: TEXT,
+        formatter: (q: unknown) => formatPercent(mine[(q as { dataIndex: number }).dataIndex]) },
     }],
   } as EChartsOption;
 }
